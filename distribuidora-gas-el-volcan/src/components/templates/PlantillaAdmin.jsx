@@ -29,7 +29,8 @@ function PlantillaAdmin(props) {
   const navigate = useNavigate();
   const ubicacion = useLocation();
   const { usuario, cargandoSesion, cerrarSesion } = useAutenticacion();
-  const enlaces = enlacesPorRol[usuario?.rol] ?? enlacesAdmin;
+  const rol = String(usuario?.rol ?? '').trim().toUpperCase();
+  const enlaces = enlacesPorRol[rol] ?? enlacesAdmin;
 
   return (
     <div className="d-flex flex-column min-vh-100">

@@ -24,8 +24,11 @@ export async function obtenerPerfil() {
 }
 
 // Endpoints para el CRUD de Usuarios exigido en la rúbrica EP3
-export async function listarUsuarios() {
-  const { data } = await api.get('/usuarios');
+export async function listarUsuarios({ incluirInactivos = false } = {}) {
+  const respuesta = incluirInactivos
+    ? await api.get('/usuarios', { params: { incluirInactivos: true } })
+    : await api.get('/usuarios');
+  const { data } = respuesta;
   return data;
 }
 
@@ -61,6 +64,15 @@ export async function cambiarRolUsuario(id, rol, repartidorCodigo) {
 
 export async function eliminarUsuario(id) {
   await api.delete(`/usuarios/${id}`);
+}
+
+export async function reactivarUsuario(id) {
+  const { data } = await api.patch(`/usuarios/${id}/reactivar`);
+  return data;
+}
+
+export async function eliminarUsuarioPermanentemente(id) {
+  await api.delete(`/usuarios/${id}/permanente`);
 }
 
 export function leerAccessToken() {

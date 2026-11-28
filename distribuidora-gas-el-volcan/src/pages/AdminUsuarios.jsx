@@ -1,5 +1,5 @@
 // src/pages/AdminUsuarios.jsx
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import PlantillaAdmin from '../components/templates/PlantillaAdmin';
 import Boton from '../components/atoms/Boton';
 import CampoFormulario from '../components/molecules/CampoFormulario';
@@ -9,10 +9,13 @@ import {
   crearUsuarioAdmin,
   actualizarUsuario,
   cambiarRolUsuario,
-  eliminarUsuario
+  eliminarUsuario,
+  reactivarUsuario,
+  eliminarUsuarioPermanentemente
 } from '../services/usuarioService';
 import { listarRepartidores } from '../services/repartidorService';
 import { useTituloPagina } from '../hooks/useTituloPagina';
+import '../styles/adminUsuarios.css';
 
 const ROLES = [
   { valor: 'cliente', texto: 'Cliente' },
@@ -36,12 +39,15 @@ export default function AdminUsuarios() {
   const [editandoId, setEditandoId] = useState(null);
   const [mensaje, setMensaje] = useState('');
   const [error, setError] = useState('');
+  const [filtroEstado, setFiltroEstado] = useState('todas');
+  const [campoBusqueda, setCampoBusqueda] = useState('email');
+  const [busqueda, setBusqueda] = useState('');
 
   useTituloPagina('Admin: usuarios');
 
   async function cargar() {
     try {
-      const lista = await listarUsuarios();
+      const lista = await listarUsuarios({ incluirInactivos: true });
       setUsuarios(lista);
     } catch (err) {
       setError(err.message);
@@ -50,7 +56,7 @@ export default function AdminUsuarios() {
 
   useEffect(() => {
     let activo = true;
-    listarUsuarios()
+    listarUsuarios({ incluirInactivos: true })
       .then((lista) => {
         if (activo) setUsuarios(lista);
       })
@@ -128,13 +134,59 @@ export default function AdminUsuarios() {
   async function borrar(usuario) {
     try {
       await eliminarUsuario(usuario.id);
-      setMensaje(`Usuario ${usuario.nombre} eliminado.`);
+      setMensaje(`La cuenta de ${usuario.nombre} fue desactivada.`);
       setError('');
       await cargar();
     } catch (err) {
       setError(err.message);
     }
   }
+
+  async function reactivar(usuario) {
+    try {
+      await reactivarUsuario(usuario.id);
+      setMensaje(`La cuenta de ${usuario.nombre} fue reactivada.`);
+      setError('');
+      await cargar();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function eliminarPermanentemente(usuario) {
+    const confirmado = window.confirm(
+      `¿Eliminar permanentemente la cuenta de ${usuario.nombre}? Esta acción no se puede deshacer.`
+    );
+    if (!confirmado) return;
+
+    try {
+      await eliminarUsuarioPermanentemente(usuario.id);
+      setMensaje(`La cuenta de ${usuario.nombre} fue eliminada permanentemente.`);
+      setError('');
+      await cargar();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  const usuariosFiltrados = useMemo(() => {
+    const termino = busqueda.trim().toLocaleLowerCase();
+    return usuarios.filter((usuario) => {
+      const activo = usuario.activo !== false;
+      const coincideEstado =
+        filtroEstado === 'todas' ||
+        (filtroEstado === 'activas' && activo) ||
+        (filtroEstado === 'desactivadas' && !activo);
+      const valor = String(usuario[campoBusqueda] || '').toLocaleLowerCase();
+      return coincideEstado && valor.includes(termino);
+    });
+  }, [usuarios, filtroEstado, campoBusqueda, busqueda]);
+
+  const filtrosEstado = [
+    { valor: 'todas', texto: 'Todas' },
+    { valor: 'activas', texto: 'Activas' },
+    { valor: 'desactivadas', texto: 'Desactivadas' }
+  ];
 
   return (
     <PlantillaAdmin>
@@ -181,6 +233,57 @@ export default function AdminUsuarios() {
         </div>
       </form>
 
+      <section className="card p-3 mb-3" aria-label="Filtros de usuarios">
+        <div className="d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-center">
+          <div
+            className={`admin-usuarios__filtros admin-usuarios__filtros--${filtroEstado}`}
+            role="group"
+            aria-label="Filtrar usuarios por estado"
+          >
+            <span className="admin-usuarios__filtro-indicador" aria-hidden="true" />
+            {filtrosEstado.map((filtro) => (
+              <button
+                key={filtro.valor}
+                type="button"
+                className={`admin-usuarios__filtro${filtroEstado === filtro.valor ? ' is-active' : ''}`}
+                aria-pressed={filtroEstado === filtro.valor}
+                onClick={() => setFiltroEstado(filtro.valor)}
+              >
+                {filtro.texto}
+              </button>
+            ))}
+          </div>
+
+          <div className="d-flex gap-2 flex-grow-1 justify-content-md-end">
+            <label className="visually-hidden" htmlFor="usuarios-campo-busqueda">
+              Buscar por
+            </label>
+            <select
+              id="usuarios-campo-busqueda"
+              className="form-select"
+              aria-label="Buscar por"
+              value={campoBusqueda}
+              onChange={(evento) => setCampoBusqueda(evento.target.value)}
+            >
+              <option value="email">Correo</option>
+              <option value="nombre">Nombre</option>
+            </select>
+            <label className="visually-hidden" htmlFor="usuarios-busqueda">
+              Buscar usuario
+            </label>
+            <input
+              id="usuarios-busqueda"
+              className="form-control"
+              type="search"
+              aria-label="Buscar usuario"
+              placeholder={`Buscar por ${campoBusqueda === 'email' ? 'correo' : 'nombre'}`}
+              value={busqueda}
+              onChange={(evento) => setBusqueda(evento.target.value)}
+            />
+          </div>
+        </div>
+      </section>
+
       <div className="table-responsive">
         <table className="table table-striped align-middle">
           <thead>
@@ -189,22 +292,42 @@ export default function AdminUsuarios() {
               <th>Nombre</th>
               <th>Correo</th>
               <th>Rol</th>
+              <th>Estado</th>
               <th>Acciones</th>
             </tr>
           </thead>
           <tbody>
-            {usuarios.map((u) => (
+            {usuariosFiltrados.map((u) => (
               <tr key={u.id}>
                 <td>{u.id}</td>
                 <td>{u.nombre}</td>
                 <td>{u.email}</td>
                 <td><span className="badge bg-secondary text-uppercase">{u.rol}</span></td>
-                <td className="d-flex gap-2">
-                  <Boton texto="Editar" variante="outline-primary" className="btn-sm" onClick={() => iniciarEdicion(u)} />
-                  <Boton texto="Eliminar" variante="outline-danger" className="btn-sm" onClick={() => borrar(u)} />
+                <td>
+                  {u.activo !== false ? 'Activa' : 'Desactivada'}
+                </td>
+                <td>
+                  <div className="d-flex flex-wrap gap-2">
+                    <Boton texto="Editar" variante="outline-primary" className="btn-sm" onClick={() => iniciarEdicion(u)} />
+                    {u.activo !== false ? (
+                      <Boton texto="Desactivar" variante="outline-danger" className="btn-sm" onClick={() => borrar(u)} />
+                    ) : (
+                      <>
+                        <Boton texto="Reactivar" variante="outline-success" className="btn-sm" onClick={() => reactivar(u)} />
+                        <Boton texto="Eliminar permanentemente" variante="danger" className="btn-sm" onClick={() => eliminarPermanentemente(u)} />
+                      </>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
+            {usuariosFiltrados.length === 0 && (
+              <tr>
+                <td colSpan="6" className="text-center text-body-secondary py-4">
+                  No se encontraron usuarios para este filtro.
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>

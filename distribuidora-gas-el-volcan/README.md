@@ -143,29 +143,82 @@ src/
 
 Las pruebas unitarias utilizan los nombres `*.test.js` y `*.test.jsx` y se encuentran junto a los archivos que prueban.
 
+## Direcciones y repositorios para la presentación EP3
+
+| Recurso | Dirección |
+|---|---|
+| Frontend desplegado | [http://3.232.53.196/](http://3.232.53.196/) |
+| Inicio de sesión | [http://3.232.53.196/login](http://3.232.53.196/login) |
+| API REST (base) | [http://3.227.14.44:3000/api/v1](http://3.227.14.44:3000/api/v1) |
+| Salud de la API | [http://3.227.14.44:3000/api/v1/health](http://3.227.14.44:3000/api/v1/health) |
+| Login de la API | `POST http://3.227.14.44:3000/api/v1/auth/login` |
+| Swagger UI | [http://3.227.14.44:3000/api-docs](http://3.227.14.44:3000/api-docs) |
+| Swagger: crear usuario | [POST `/api/v1/usuarios`](http://3.227.14.44:3000/api-docs/#/Usuarios/post_api_v1_usuarios) |
+| OpenAPI JSON | [http://3.227.14.44:3000/api-docs.json](http://3.227.14.44:3000/api-docs.json) |
+| Repositorio frontend | [Distribuidora-Gas-El-Volcan-React](https://github.com/joelespinoza-beg/Distribuidora-Gas-El-Volcan-React) |
+| Repositorio backend | [Distribuidora-gas-el-volcan-backend](https://github.com/joelespinoza-beg/Distribuidora-gas-el-volcan-backend) |
+| ERS compartido | [Carpeta ERS en Google Drive](https://drive.google.com/drive/folders/1gQgQNAdRC82WPKbCPvOgrOTeHvAdklCW?usp=drive_link) |
+
+Las IP públicas pueden cambiar. Confírmenlas y prueben los enlaces desde otro equipo antes del turno. Para la presentación, dejen el frontend y el backend ejecutándose, preparen cuentas de prueba para los roles que mostrarán y no guarden sus contraseñas ni tokens en este repositorio.
+
+### Endpoints de autenticación y usuarios para la demostración
+
+| Método | Ruta | Acceso |
+|---|---|---|
+| `POST` | `/api/v1/auth/login` | Público; devuelve el JWT |
+| `POST` | `/api/v1/auth/register` | Registro público |
+| `GET` | `/api/v1/auth/me` | JWT |
+| `GET`, `POST` | `/api/v1/usuarios` | JWT; solo `ADMIN` |
+| `GET` | `/api/v1/usuarios/roles` | JWT; solo `ADMIN` |
+| `GET` | `/api/v1/usuarios/{id}` | JWT; `ADMIN` o titular |
+| `PUT`, `PATCH` | `/api/v1/usuarios/{id}` | JWT; `ADMIN` o titular, sin cambiar el rol |
+| `DELETE` | `/api/v1/usuarios/{id}` | JWT; solo `ADMIN`, desactiva la cuenta |
+| `PATCH` | `/api/v1/usuarios/{id}/rol` | JWT; solo `ADMIN` |
+| `GET`, `PATCH` | `/api/v1/clientes/me` | JWT; perfil propio del cliente |
+
+Los esquemas de entrada, parámetros y respuestas HTTP completos están en Swagger. Las operaciones protegidas requieren el token en `Authorization: Bearer <token>`.
+
+### Preparación de la demostración
+
+- Abrir directamente el frontend y Swagger; no depender de entrar a la consola de AWS durante la exposición.
+- Demostrar inicio de sesión con JWT, persistencia al recargar y acceso permitido/denegado según sesión y rol.
+- Mostrar el CRUD de usuarios en el frontend y relacionar una operación con su endpoint y persistencia.
+- En Swagger, recorrer el login y las operaciones de usuarios; explicar método, ruta, campos, permisos y respuestas, y probar una operación protegida con un token de prueba.
+
+### Entrega en el AVA
+
+- Publicar los dos enlaces de repositorio anteriores y entregar un ZIP de cada proyecto sin `node_modules`, `dist` ni otras carpetas generadas de compilación.
+- Adjuntar el ERS terminado, el manual de usuario con capturas por rol, la documentación de la API y el documento de integración con modelo de datos, endpoints y evidencia/resultados de pruebas.
+
 ## Rutas públicas
 
 | Ruta | Vista |
 |---|---|
 | `/` | Página de inicio |
+| `/catalogo` | Catálogo de productos |
+| `/categorias` | Categorías |
+| `/ofertas` | Ofertas |
+| `/producto/:id` | Detalle de producto |
+| `/nosotros` | Información de la distribuidora |
+| `/blog` | Blog |
 | `/login` | Inicio de sesión |
 | `/registro` | Creación de cuenta |
 | `/carrito` | Carrito de compras |
 | `/checkout` | Confirmación del pedido |
+| `/pedido/nuevo` | Formulario de solicitud |
 | `/pedido/resultado/:id` | Resultado del pedido |
 | `/seguimiento` | Buscar o seguir un pedido |
 | `/seguimiento/:id` | Detalle de seguimiento |
-| `*` | Página no encontrada |
 
 ## Rutas protegidas por rol
 
 | Ruta | Roles permitidos | Vista |
 |---|---|---|
 | `/perfil` | Todos los usuarios autenticados | Perfil y datos del cliente |
-| `/operadora` | `operadora`, `admin` | Gestión de pedidos |
-| `/repartidor` | `repartidor`, `admin` | Entregas asignadas |
-| `/admin/productos` | `admin` | CRUD de productos |
-| `/admin/usuarios` | `admin` | Gestión de usuarios |
+| `/operadora` | `OPERADORA`, `ADMIN` | Gestión de pedidos |
+| `/repartidor` | `REPARTIDOR`, `ADMIN` | Entregas asignadas |
+| `/admin/productos` | `ADMIN` | CRUD de productos |
+| `/admin/usuarios` | `ADMIN` | Gestión de usuarios |
 
 Las rutas protegidas usan `RutaProtegida`. Si no existe una sesión válida, redirigen al inicio de sesión. Si el rol no está autorizado, muestran acceso denegado.
 

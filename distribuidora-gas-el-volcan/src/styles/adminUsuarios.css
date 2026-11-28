@@ -1,0 +1,62 @@
+.admin-usuarios__filtros {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-width: 280px;
+  padding: 4px;
+  border-radius: 999px;
+  background-color: var(--bs-tertiary-bg);
+}
+
+.admin-usuarios__filtro-indicador {
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc(33.333% - 2.667px);
+  border-radius: 999px;
+  background-color: var(--bs-primary);
+  transition: left 180ms ease;
+}
+
+.admin-usuarios__filtros--activas .admin-usuarios__filtro-indicador {
+  left: calc(33.333% + 1.333px);
+}
+
+.admin-usuarios__filtros--desactivadas .admin-usuarios__filtro-indicador {
+  left: calc(66.666% - 1.333px);
+}
+
+.admin-usuarios__filtro {
+  position: relative;
+  z-index: 1;
+  padding: 0.45rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bs-body-color);
+  white-space: nowrap;
+}
+
+.admin-usuarios__filtro.is-active {
+  color: var(--bs-white);
+}
+
+.admin-usuarios__filtros + div select {
+  max-width: 130px;
+}
+
+.admin-usuarios__filtros + div input {
+  max-width: 280px;
+}
+
+@media (max-width: 767.98px) {
+  .admin-usuarios__filtros {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-usuarios__filtro-indicador {
+    transition: none;
+  }
+}

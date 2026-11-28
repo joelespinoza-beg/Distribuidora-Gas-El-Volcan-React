@@ -17,10 +17,14 @@ import {
   cambiarRolUsuario,
   crearUsuarioAdmin,
   eliminarAccessToken,
+  eliminarUsuario,
+  eliminarUsuarioPermanentemente,
   guardarAccessToken,
   leerAccessToken,
   obtenerPerfil,
-  registrarUsuario
+  registrarUsuario,
+  reactivarUsuario,
+  listarUsuarios
 } from './usuarioService';
 
 describe('usuarioService', () => {
@@ -62,6 +66,29 @@ describe('usuarioService', () => {
 
     await expect(obtenerPerfil()).resolves.toEqual(perfil);
     expect(api.get).toHaveBeenCalledWith('/auth/me');
+  });
+
+  it('incluye las cuentas inactivas cuando se solicita el listado completo', async () => {
+    api.get.mockResolvedValue({ data: [] });
+
+    await listarUsuarios({ incluirInactivos: true });
+
+    expect(api.get).toHaveBeenCalledWith('/usuarios', {
+      params: { incluirInactivos: true }
+    });
+  });
+
+  it('usa las rutas separadas para desactivar, reactivar y eliminar permanentemente', async () => {
+    api.delete.mockResolvedValue({});
+    api.patch.mockResolvedValue({ data: { id: 8, activo: true } });
+
+    await eliminarUsuario(8);
+    await reactivarUsuario(8);
+    await eliminarUsuarioPermanentemente(8);
+
+    expect(api.delete).toHaveBeenNthCalledWith(1, '/usuarios/8');
+    expect(api.patch).toHaveBeenCalledWith('/usuarios/8/reactivar');
+    expect(api.delete).toHaveBeenNthCalledWith(2, '/usuarios/8/permanente');
   });
 
   it('crea repartidores con el rol y el código que exige el backend', async () => {

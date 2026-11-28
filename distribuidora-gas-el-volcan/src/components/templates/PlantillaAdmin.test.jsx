@@ -31,7 +31,7 @@ describe('PlantillaAdmin', () => {
   it('incluye la gestión de usuarios en la navegación del administrador', () => {
     render(
       <AutenticacionContext.Provider value={{
-        usuario: { nombre: 'Admin', rol: 'ADMIN' },
+        usuario: { nombre: 'Admin', rol: ' admin ' },
         cargandoSesion: false,
         cerrarSesion: () => {}
       }}>
